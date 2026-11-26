@@ -1,0 +1,6 @@
+@Economia.Api_HostAddress = http://localhost:5010
+
+GET {{Economia.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

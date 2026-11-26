@@ -1,0 +1,121 @@
+using Economia.Domain.Entities;
+using Economia.Domain.Services;
+
+namespace Economia.Tests;
+
+public class InstallmentTests
+{
+    [Theory]
+    [InlineData("MAGAZINE LUIZA PARC 03/10", "MAGAZINE LUIZA", 3, 10)]
+    [InlineData("Amazon - Parcela 2 de 6", "Amazon", 2, 6)]
+    [InlineData("LOJA X 1/12", "LOJA X", 1, 12)]
+    public void Detects_installments(string d, string b, int a, int t)
+    {
+        var i = InstallmentService.Detect(d)!;
+        Assert.Equal(b, i.DescricaoBase); Assert.Equal(a, i.Atual); Assert.Equal(t, i.Total);
+    }
+
+    [Theory]
+    [InlineData("UBER TRIP")]
+    [InlineData("PIX 15/03")]       // data, não parcela (atual 15 > total 3)
+    [InlineData("ITEM 1/1")]
+    public void Ignores_non_installments(string d) => Assert.Null(InstallmentService.Detect(d));
+
+    [Fact]
+    public void Schedule_projects_remaining_parcels_across_year_end()
+    {
+        var p = new InstallmentPlan { Id = 1, Descricao = "TV", ValorParcela = 100, TotalParcelas = 5, ParcelaAtual = 3, DataParcelaAtual = new(2026, 11, 28) };
+        var s = InstallmentService.Schedule(p).ToList();
+        Assert.Equal(3, s.Count);
+        Assert.Equal(new DateOnly(2027, 1, 28), s[2].Data);
+        Assert.Equal(5, s[2].Numero);
+    }
+
+    [Fact]
+    public void Schedule_clamps_end_of_month()
+    {
+        var p = new InstallmentPlan { TotalParcelas = 2, ParcelaAtual = 1, DataParcelaAtual = new(2026, 1, 31), ValorParcela = 1 };
+        Assert.Equal(new DateOnly(2026, 2, 28), InstallmentService.Schedule(p).Last().Data);
+    }
+}
+
+public class TithingTests
+{
+    [Fact]
+    public void Gross_ten_percent()
+    {
+        var s = new TithingSettings { Percentual = 10, Base = TitheBase.Bruta };
+        var r = TithingService.Summarize(new(2026, 11, 1), 5000m, 800m, s,
+            [new TithePayment { Mes = new(2026, 11, 1), Valor = 200, Tipo = TitheKind.Dizimo },
+             new TithePayment { Mes = new(2026, 11, 1), Valor = 50, Tipo = TitheKind.Oferta }]);
+        Assert.Equal(500m, r.Devido); Assert.Equal(300m, r.Pendente); Assert.Equal(50m, r.Ofertas);
+    }
+
+    [Fact]
+    public void Net_base_subtracts_discounts_and_percent_is_configurable()
+    {
+        var s = new TithingSettings { Percentual = 12.5m, Base = TitheBase.Liquida };
+        var r = TithingService.Summarize(new(2026, 11, 1), 5000m, 1000m, s, []);
+        Assert.Equal(500m, r.Devido);
+    }
+
+    [Fact]
+    public void Overpayment_leaves_zero_pending()
+    {
+        var s = new TithingSettings();
+        var r = TithingService.Summarize(new(2026, 11, 1), 1000m, 0, s,
+            [new TithePayment { Mes = new(2026, 11, 1), Valor = 150, Tipo = TitheKind.Dizimo }]);
+        Assert.Equal(0m, r.Pendente);
+    }
+}
+
+public class SplitTests
+{
+    [Fact] public void Valid_split_passes() => SplitService.Validate(100m, [new(1, 60m), new(2, 40m)]);
+
+    [Fact] public void Wrong_sum_fails() =>
+        Assert.Throws<ArgumentException>(() => SplitService.Validate(100m, [new(1, 60m), new(2, 30m)]));
+
+    [Fact] public void Duplicate_classification_fails() =>
+        Assert.Throws<ArgumentException>(() => SplitService.Validate(100m, [new(1, 50m), new(1, 50m)]));
+
+    [Fact]
+    public void Percent_split_puts_cent_remainder_on_last()
+    {
+        var r = SplitService.ByPercent(100m, [(1, 33.33m), (2, 33.33m), (3, 33.34m)]);
+        Assert.Equal(100m, r.Sum(x => x.Valor));
+        SplitService.Validate(100m, r);
+    }
+}
+
+public class BudgetTests
+{
+    [Theory]
+    [InlineData(79, LimitStatus.Ok)]
+    [InlineData(80, LimitStatus.Atencao)]
+    [InlineData(100, LimitStatus.Estourado)]
+    public void Limit_thresholds(decimal gasto, LimitStatus st) =>
+        Assert.Equal(st, BudgetService.Usage(new Classification { LimiteMensal = 100 }, gasto).Status);
+
+    [Fact]
+    public void Paid_by_other_does_not_consume_limit() =>
+        Assert.Equal(0m, BudgetService.Usage(new Classification { LimiteMensal = 100, PagoPorOutro = true }, 500).Gasto);
+}
+
+public class RecurringTests
+{
+    [Fact]
+    public void Clamps_day_and_respects_end_date()
+    {
+        var r = new RecurringExpense { Descricao = "Aluguel", Valor = 1000, Dia = 31, Inicio = new(2026, 1, 1), Fim = new(2026, 6, 30) };
+        Assert.Equal(new DateOnly(2026, 2, 28), RecurringService.ForMonth([r], new(2026, 2, 1)).Single().Data);
+        Assert.Empty(RecurringService.ForMonth([r], new(2026, 7, 1)));
+    }
+
+    [Fact]
+    public void Detects_same_desc_and_value_over_three_months()
+    {
+        var txs = new[] { 1, 2, 3 }.Select(m => new Transaction { Descricao = "Netflix", Valor = 55.9m, Tipo = TransactionKind.Saida, Data = new(2026, m, 5) });
+        Assert.Single(RecurringService.Detect(txs));
+    }
+}

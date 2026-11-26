@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: economia, POSTGRES_PASSWORD: economia, POSTGRES_DB: economia }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U economia"], interval: 5s, retries: 10 }
+  api:
+    build: ./api
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ConnectionStrings__Default: Host=db;Database=economia;Username=economia;Password=economia
+      Ingest__ApiKey: ${INGEST_API_KEY:-troque-esta-chave}
+      Cors__Origins__0: http://localhost:4200
+    ports: ["5080:5080"]
+  sync:
+    build: ./sync
+    depends_on: [api]
+    env_file: [{ path: ./sync/.env, required: false }]
+    environment:
+      API_URL: http://api:5080
+      INGEST_API_KEY: ${INGEST_API_KEY:-troque-esta-chave}
+    volumes: [syncdata:/app/data]
+    ports: ["5090:5090"]
+  web:
+    build: ./web
+    ports: ["4200:80"]
+volumes: { pgdata: {}, syncdata: {} }
