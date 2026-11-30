@@ -6,7 +6,7 @@ Angular + API C# (.NET 10) + serviço Node/TypeScript. Veja o plano de arquitetu
 |---|---|
 | `api/` | Domínio e banco (PostgreSQL/EF Core): classificações com rateio, limites, reservas, reembolsos, parcelas, recorrentes, dízimo, projeção |
 | `sync/` | Importação: CSV/OFX (Nubank, Itaú, genérico) e Open Finance via Pluggy; envia para a API |
-| `web/` | Angular: painel, caixa "Classificar", parcelamentos, dízimo, configurações |
+| `web/` | Angular + Chart.js: painel com gráficos, caixa "Classificar", reservas, parcelamentos, projeção, dízimo, configurações |
 
 ## Rodar com Docker
 ```bash

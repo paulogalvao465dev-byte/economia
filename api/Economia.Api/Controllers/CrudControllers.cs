@@ -47,4 +47,3 @@ public abstract class CrudController<T>(EconomiaDbContext db) : ControllerBase w
 [ApiController, Route("api/rules")] public class RulesController(EconomiaDbContext db) : CrudController<ClassificationRule>(db);
 [ApiController, Route("api/recurring")] public class RecurringController(EconomiaDbContext db) : CrudController<RecurringExpense>(db);
 [ApiController, Route("api/installments")] public class InstallmentsController(EconomiaDbContext db) : CrudController<InstallmentPlan>(db);
-[ApiController, Route("api/reserves")] public class ReservesController(EconomiaDbContext db) : CrudController<ReserveEntry>(db);

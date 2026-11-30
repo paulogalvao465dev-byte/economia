@@ -119,3 +119,35 @@ public class RecurringTests
         Assert.Single(RecurringService.Detect(txs));
     }
 }
+
+public class ReserveTests
+{
+    private static ReserveEntry E(int cid, decimal v, int mes, int dia = 5) => new() { ClassificationId = cid, Valor = v, Data = new(2026, mes, dia) };
+
+    [Fact]
+    public void Summarizes_month_progress_and_total_balance()
+    {
+        var c = new Classification { Id = 1, ReservaMensal = 500 };
+        var s = ReserveService.Summarize(c, [E(1, 500, 10), E(1, 300, 11), E(1, -50, 11), E(2, 999, 11)], new(2026, 11, 1));
+        Assert.Equal(750m, s.Saldo);        // 500 + 300 - 50 (ignora outra classificação)
+        Assert.Equal(300m, s.AportadoMes);
+        Assert.Equal(50m, s.RetiradoMes);
+        Assert.Equal(200m, s.FaltaNoMes);
+        Assert.Equal(60m, s.PercentualMes);
+    }
+
+    [Fact]
+    public void No_goal_means_no_percent()
+    {
+        var s = ReserveService.Summarize(new Classification { Id = 1 }, [E(1, 100, 11)], new(2026, 11, 1));
+        Assert.Null(s.PercentualMes); Assert.Equal(0m, s.FaltaNoMes);
+    }
+
+    [Fact]
+    public void Withdrawal_cannot_exceed_balance()
+    {
+        ReserveService.ValidateWithdrawal(100, -100);
+        Assert.Throws<ArgumentException>(() => ReserveService.ValidateWithdrawal(100, -100.01m));
+        Assert.Throws<ArgumentException>(() => ReserveService.ValidateWithdrawal(100, 0));
+    }
+}

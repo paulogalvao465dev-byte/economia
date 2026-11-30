@@ -42,6 +42,10 @@ export class Api {
   removeItem = (itemId: string) => firstValueFrom(this.http.delete(`${SYNC}/pluggy/items/${itemId}`));
 }
 
+export interface HistoryMonth { mes: string; entradas: number; saidas: number; }
+export interface ReserveSummary { id: number; nome: string; cor: string; icone: string; resumo: { metaMensal: number | null; saldo: number; aportadoMes: number; retiradoMes: number; faltaNoMes: number; percentualMes: number | null; }; }
+export interface ReserveEntry { id: number; classificationId: number; data: string; valor: number; nota?: string | null; }
+
 export interface PluggyItem { bank: string; itemId: string; connector?: string; createdAt: string; }
 export interface SyncRow { bank: string; account?: string; added?: number; duplicates?: number; error?: string; }
 

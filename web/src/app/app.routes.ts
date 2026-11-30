@@ -8,6 +8,7 @@ export const routes: Routes = [
   { path: 'parcelamentos', loadComponent: () => import('./pages/installments').then(m => m.Installments) },
   { path: 'recorrentes', loadComponent: () => import('./pages/recurring').then(m => m.Recurring) },
   { path: 'projecao', loadComponent: () => import('./pages/projection').then(m => m.Projection) },
+  { path: 'reserva', loadComponent: () => import('./pages/reserve').then(m => m.Reserve) },
   { path: 'dizimo', loadComponent: () => import('./pages/tithing').then(m => m.Tithing) },
   { path: 'reembolsos', loadComponent: () => import('./pages/reimbursements').then(m => m.Reimbursements) },
   { path: 'classificacoes', loadComponent: () => import('./pages/settings').then(m => m.Settings) },

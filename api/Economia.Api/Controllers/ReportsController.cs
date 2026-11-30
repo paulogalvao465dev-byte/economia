@@ -165,10 +165,58 @@ public class ReportsController(EconomiaDbContext db) : ControllerBase
     }
 
     [HttpGet("reserves/summary")]
-    public async Task<object> ReserveSummary()
+    public async Task<object> ReserveSummary(string? month)
     {
+        var mes = ParseMonth(month);
         var entries = await db.ReserveEntries.AsNoTracking().ToListAsync();
-        var cls = await db.Classifications.AsNoTracking().Where(c => c.ReservaMensal != null).ToListAsync();
-        return cls.Select(c => new { c.Id, c.Nome, c.Cor, c.Icone, metaMensal = c.ReservaMensal, saldo = entries.Where(e => e.ClassificationId == c.Id).Sum(e => e.Valor) });
+        var cls = await db.Classifications.AsNoTracking()
+            .Where(c => c.Ativa && (c.ReservaMensal != null || db.ReserveEntries.Any(e => e.ClassificationId == c.Id))).ToListAsync();
+        return cls.Select(c => new { c.Id, c.Nome, c.Cor, c.Icone, resumo = ReserveService.Summarize(c, entries, mes) });
+    }
+
+    [HttpGet("reserves/entries")]
+    public async Task<IEnumerable<ReserveEntry>> ReserveEntries() =>
+        await db.ReserveEntries.AsNoTracking().OrderByDescending(e => e.Data).ThenByDescending(e => e.Id).ToListAsync();
+
+    /// <summary>Aporte (valor &gt; 0) ou retirada (valor &lt; 0). Retirada é validada contra o saldo.</summary>
+    [HttpPost("reserves/entries")]
+    public async Task<IActionResult> AddReserveEntry(ReserveEntry e)
+    {
+        if (!await db.Classifications.AnyAsync(c => c.Id == e.ClassificationId)) return BadRequest(new { error = "Classificação inexistente." });
+        var saldo = await db.ReserveEntries.Where(x => x.ClassificationId == e.ClassificationId).SumAsync(x => (decimal?)x.Valor) ?? 0;
+        try { ReserveService.ValidateWithdrawal(saldo, e.Valor); }
+        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
+        e.Id = 0;
+        if (e.Data == default) e.Data = DateOnly.FromDateTime(DateTime.Today);
+        db.ReserveEntries.Add(e); await db.SaveChangesAsync();
+        return Ok(e);
+    }
+
+    [HttpDelete("reserves/entries/{id:int}")]
+    public async Task<IActionResult> DeleteReserveEntry(int id)
+    {
+        var e = await db.ReserveEntries.FindAsync(id);
+        if (e is null) return NotFound();
+        db.ReserveEntries.Remove(e); await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    /// <summary>Entradas × saídas dos últimos N meses (alimenta o gráfico do painel).</summary>
+    [HttpGet("dashboard/history")]
+    public async Task<object> History(int months = 6)
+    {
+        months = Math.Clamp(months, 1, 24);
+        var start = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-(months - 1));
+        var txs = await db.Transactions.AsNoTracking().Where(t => t.Data >= start).Select(t => new { t.Data, t.Tipo, t.Valor }).ToListAsync();
+        return Enumerable.Range(0, months).Select(i => start.AddMonths(i)).Select(m =>
+        {
+            var doMes = txs.Where(t => t.Data.Year == m.Year && t.Data.Month == m.Month).ToList();
+            return new
+            {
+                mes = m.ToString("yyyy-MM"),
+                entradas = doMes.Where(t => t.Tipo == TransactionKind.Entrada).Sum(t => t.Valor),
+                saidas = doMes.Where(t => t.Tipo == TransactionKind.Saida).Sum(t => t.Valor),
+            };
+        });
     }
 }

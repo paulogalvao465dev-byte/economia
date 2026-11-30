@@ -26,6 +26,7 @@ export class App implements OnInit {
     { to: 'parcelamentos', label: 'Parcelamentos', icon: 'credit_card' },
     { to: 'recorrentes', label: 'Recorrentes', icon: 'autorenew' },
     { to: 'projecao', label: 'Projeção', icon: 'timeline' },
+    { to: 'reserva', label: 'Reservas', icon: 'savings' },
     { to: 'dizimo', label: 'Dízimo', icon: 'volunteer_activism' },
     { to: 'reembolsos', label: 'Reembolsos', icon: 'payments' },
     { to: 'classificacoes', label: 'Configurações', icon: 'tune' },
