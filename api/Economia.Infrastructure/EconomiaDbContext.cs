@@ -17,6 +17,7 @@ public class EconomiaDbContext(DbContextOptions<EconomiaDbContext> options) : Db
     public DbSet<ReserveEntry> ReserveEntries => Set<ReserveEntry>();
     public DbSet<TithingSettings> TithingSettings => Set<TithingSettings>();
     public DbSet<TithePayment> TithePayments => Set<TithePayment>();
+    public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -32,6 +33,7 @@ public class EconomiaDbContext(DbContextOptions<EconomiaDbContext> options) : Db
         b.Entity<TithePayment>().Property(p => p.Valor).HasPrecision(14, 2);
         b.Entity<TithingSettings>().Property(s => s.Percentual).HasPrecision(5, 2);
         b.Entity<TithingSettings>().HasData(new TithingSettings { Id = 1, Percentual = 10m });
+        b.Entity<NotificationSettings>().HasData(new NotificationSettings { Id = 1 });
         b.Entity<Bank>().HasData(
             new Bank { Id = 1, Nome = "Nubank", AdapterKey = "nubank" },
             new Bank { Id = 2, Nome = "Itaú", AdapterKey = "itau" });

@@ -3,6 +3,7 @@ import cron from "node-cron";
 import { getAdapter, listAdapters } from "./adapters/index.js";
 import { ingest } from "./api.js";
 import { pluggyClient, syncPluggy } from "./sync.js";
+import { runNotifications, tick } from "./notify/dispatcher.js";
 import { bankKeyFromConnector, listItems, removeItem, saveItem } from "./pluggy/items.js";
 
 const app = express();
@@ -30,6 +31,11 @@ app.post("/import/:bank", async (req, res) => {
 
 app.post("/sync", async (req, res) => {
   try { res.json(await syncPluggy(Number(req.query.days ?? 90))); } catch (e) { res.status(500).json({ error: (e as Error).message }); }
+});
+
+/** Botão "Enviar teste" da tela de notificações. */
+app.post("/notify/test", async (_, res) => {
+  try { res.json(await runNotifications({ force: true })); } catch (e) { res.status(500).json({ error: (e as Error).message }); }
 });
 
 // --- Open Finance (Pluggy Connect) ---
@@ -62,6 +68,8 @@ app.delete("/pluggy/items/:itemId", async (req, res) => {
 if (process.env.PLUGGY_CLIENT_ID) {
   cron.schedule(process.env.SYNC_CRON ?? "0 6 * * *", () => syncPluggy().catch((e) => console.error("sync falhou:", e)));
 }
+
+cron.schedule("* * * * *", () => { void tick(); }); // notificações: verifica o horário a cada minuto
 
 const port = Number(process.env.PORT ?? 5090);
 app.listen(port, () => console.log(`sync em http://localhost:${port}`));

@@ -15,14 +15,7 @@ public class ReportsController(EconomiaDbContext db) : ControllerBase
     private static DateOnly ParseMonth(string? m) =>
         DateOnly.TryParse(m + "-01", out var d) ? d : new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
 
-    private async Task<decimal> Income(DateOnly mes, TithingSettings s)
-    {
-        var q = db.Transactions.AsNoTracking()
-            .Where(t => t.Tipo == TransactionKind.Entrada && t.Data.Year == mes.Year && t.Data.Month == mes.Month);
-        if (s.ClassificacoesRenda.Count > 0)
-            q = q.Where(t => t.Splits.Any(x => s.ClassificacoesRenda.Contains(x.ClassificationId)));
-        return await q.SumAsync(t => (decimal?)t.Valor) ?? 0;
-    }
+    private Task<decimal> Income(DateOnly mes, TithingSettings s) => db.IncomeAsync(mes, s);
 
     [HttpGet("tithing/settings")]
     public async Task<TithingSettings> GetSettings() => await db.TithingSettings.AsNoTracking().FirstAsync();

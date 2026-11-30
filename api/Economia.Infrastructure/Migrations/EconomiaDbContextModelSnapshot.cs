@@ -186,6 +186,89 @@ namespace Economia.Infrastructure.Migrations
                     b.ToTable("InstallmentPlans");
                 });
 
+            modelBuilder.Entity("Economia.Domain.Entities.NotificationSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnviarSemNovidades")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Horario")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IncluirAReceber")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IncluirDizimo")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IncluirLimites")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IncluirParcelas")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IncluirPendentes")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("NtfyAtivo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("NtfyServidor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NtfyTopico")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("UltimoEnvio")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("WhatsAppAtivo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("WhatsAppChave")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("WhatsAppTelefone")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("NotificationSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Ativo = false,
+                            EnviarSemNovidades = false,
+                            Horario = "20:00",
+                            IncluirAReceber = true,
+                            IncluirDizimo = true,
+                            IncluirLimites = true,
+                            IncluirParcelas = true,
+                            IncluirPendentes = true,
+                            NtfyAtivo = false,
+                            NtfyServidor = "https://ntfy.sh",
+                            NtfyTopico = "",
+                            WhatsAppAtivo = false,
+                            WhatsAppChave = "",
+                            WhatsAppTelefone = ""
+                        });
+                });
+
             modelBuilder.Entity("Economia.Domain.Entities.Payer", b =>
                 {
                     b.Property<int>("Id")

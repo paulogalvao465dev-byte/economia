@@ -36,6 +36,7 @@ export class Api {
       `${SYNC}/import/${bank}`, content, { params: { accountType, accountName, filename }, headers: { 'Content-Type': 'text/plain' } }));
   }
   syncPluggy = (days = 90) => firstValueFrom(this.http.post<SyncRow[]>(`${SYNC}/sync`, {}, { params: { days } }));
+  sendTest = () => firstValueFrom(this.http.post<SendReport>(`${SYNC}/notify/test`, {}));
   pluggyStatus = () => firstValueFrom(this.http.get<{ configured: boolean; items: PluggyItem[] }>(`${SYNC}/pluggy/status`));
   connectToken = (itemId?: string) => firstValueFrom(this.http.post<{ accessToken: string }>(`${SYNC}/pluggy/connect-token`, {}, { params: itemId ? { itemId } : {} }));
   saveItem = (itemId: string) => firstValueFrom(this.http.post<{ connector: string }>(`${SYNC}/pluggy/items`, { itemId }));
@@ -45,6 +46,10 @@ export class Api {
 export interface HistoryMonth { mes: string; entradas: number; saidas: number; }
 export interface ReserveSummary { id: number; nome: string; cor: string; icone: string; resumo: { metaMensal: number | null; saldo: number; aportadoMes: number; retiradoMes: number; faltaNoMes: number; percentualMes: number | null; }; }
 export interface ReserveEntry { id: number; classificationId: number; data: string; valor: number; nota?: string | null; }
+
+export interface NotifSettings { ativo: boolean; horario: string; ntfyAtivo: boolean; ntfyServidor: string; ntfyTopico: string; whatsAppAtivo: boolean; whatsAppTelefone: string; whatsAppChave: string | null; incluirPendentes: boolean; incluirDizimo: boolean; incluirLimites: boolean; incluirParcelas: boolean; incluirAReceber: boolean; enviarSemNovidades: boolean; ultimoEnvio: string | null; }
+export interface Digest { titulo: string; linhas: string[]; vazio: boolean; }
+export interface SendReport { sent: string[]; failed: { channel: string; error: string }[]; skipped?: string; }
 
 export interface PluggyItem { bank: string; itemId: string; connector?: string; createdAt: string; }
 export interface SyncRow { bank: string; account?: string; added?: number; duplicates?: number; error?: string; }

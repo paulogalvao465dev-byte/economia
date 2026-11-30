@@ -133,3 +133,29 @@ public class TithePayment
     public DateOnly Data { get; set; }
     public TitheKind Tipo { get; set; }
 }
+
+public class NotificationSettings
+{
+    public int Id { get; set; } = 1;
+    public bool Ativo { get; set; }
+    /// <summary>HH:mm no fuso do serviço de sync. Se o serviço estava desligado, envia assim que voltar (uma vez por dia).</summary>
+    public string Horario { get; set; } = "20:00";
+
+    public bool NtfyAtivo { get; set; }
+    public string NtfyServidor { get; set; } = "https://ntfy.sh";
+    /// <summary>O tópico funciona como senha: quem souber pode ler as mensagens. Use um nome longo e aleatório.</summary>
+    public string NtfyTopico { get; set; } = "";
+
+    public bool WhatsAppAtivo { get; set; }
+    public string WhatsAppTelefone { get; set; } = "";
+    public string WhatsAppChave { get; set; } = "";
+
+    public bool IncluirPendentes { get; set; } = true;
+    public bool IncluirDizimo { get; set; } = true;
+    public bool IncluirLimites { get; set; } = true;
+    public bool IncluirParcelas { get; set; } = true;
+    public bool IncluirAReceber { get; set; } = true;
+    public bool EnviarSemNovidades { get; set; }
+
+    public DateOnly? UltimoEnvio { get; set; }
+}

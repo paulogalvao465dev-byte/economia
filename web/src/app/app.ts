@@ -29,6 +29,7 @@ export class App implements OnInit {
     { to: 'reserva', label: 'Reservas', icon: 'savings' },
     { to: 'dizimo', label: 'Dízimo', icon: 'volunteer_activism' },
     { to: 'reembolsos', label: 'Reembolsos', icon: 'payments' },
+    { to: 'notificacoes', label: 'Notificações', icon: 'notifications' },
     { to: 'classificacoes', label: 'Configurações', icon: 'tune' },
     { to: 'importar', label: 'Importar', icon: 'upload_file' },
   ];

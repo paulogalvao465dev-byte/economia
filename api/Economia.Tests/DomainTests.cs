@@ -151,3 +151,59 @@ public class ReserveTests
         Assert.Throws<ArgumentException>(() => ReserveService.ValidateWithdrawal(100, 0));
     }
 }
+
+public class DigestTests
+{
+    private static readonly DateOnly Hoje = new(2026, 11, 30);
+    private static DigestInput Empty() => new(0, 0, [], [], 0, Hoje);
+
+    [Theory]
+    [InlineData(1234.5, "R$ 1.234,50")]
+    [InlineData(0.9, "R$ 0,90")]
+    [InlineData(1000000, "R$ 1.000.000,00")]
+    [InlineData(-5, "-R$ 5,00")]
+    public void Formats_brl_without_depending_on_culture(double v, string esperado) =>
+        Assert.Equal(esperado, DigestService.Brl((decimal)v));
+
+    [Fact]
+    public void Empty_digest_is_flagged_so_it_can_be_skipped()
+    {
+        var d = DigestService.Build(Empty(), new NotificationSettings());
+        Assert.True(d.Vazio);
+    }
+
+    [Fact]
+    public void Includes_all_sections_in_order()
+    {
+        var i = new DigestInput(12, 803.5m,
+            [new("Mercado", 180, LimitStatus.Estourado), new("Lazer", 85, LimitStatus.Atencao), new("Casa", 20, LimitStatus.Ok)],
+            [new("NETFLIX", Hoje.AddDays(1), 3, 6, 55.9m)], 50, Hoje);
+        var d = DigestService.Build(i, new NotificationSettings());
+        Assert.False(d.Vazio);
+        Assert.Equal(6, d.Linhas.Count); // pendentes, dízimo, 2 limites (Casa ok fica de fora), parcela, a receber
+        Assert.Contains("12 lançamentos", d.Linhas[0]);
+        Assert.Contains("R$ 803,50", d.Linhas[1]);
+        Assert.Contains("Mercado: limite estourado (180%)", d.Linhas[2]); // pior primeiro
+        Assert.Contains("NETFLIX 3/6: R$ 55,90 amanhã", d.Linhas[4]);
+        Assert.Contains("R$ 50,00", d.Linhas[5]);
+    }
+
+    [Fact]
+    public void Respects_section_toggles()
+    {
+        var i = new DigestInput(5, 100, [new("Mercado", 120, LimitStatus.Estourado)], [], 30, Hoje);
+        var s = new NotificationSettings { IncluirPendentes = false, IncluirDizimo = false, IncluirLimites = false, IncluirAReceber = true };
+        var d = DigestService.Build(i, s);
+        Assert.Single(d.Linhas);
+        Assert.Contains("A receber", d.Linhas[0]);
+    }
+
+    [Fact]
+    public void Singular_and_installment_due_today()
+    {
+        var i = new DigestInput(1, 0, [], [new("TV", Hoje, 2, 10, 100)], 0, Hoje);
+        var d = DigestService.Build(i, new NotificationSettings());
+        Assert.Contains("1 lançamento aguardando", d.Linhas[0]);
+        Assert.EndsWith("hoje", d.Linhas[1]);
+    }
+}

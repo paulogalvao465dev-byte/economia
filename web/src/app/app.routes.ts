@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path: 'projecao', loadComponent: () => import('./pages/projection').then(m => m.Projection) },
   { path: 'reserva', loadComponent: () => import('./pages/reserve').then(m => m.Reserve) },
   { path: 'dizimo', loadComponent: () => import('./pages/tithing').then(m => m.Tithing) },
+  { path: 'notificacoes', loadComponent: () => import('./pages/notifications').then(m => m.Notifications) },
   { path: 'reembolsos', loadComponent: () => import('./pages/reimbursements').then(m => m.Reimbursements) },
   { path: 'classificacoes', loadComponent: () => import('./pages/settings').then(m => m.Settings) },
   { path: 'importar', loadComponent: () => import('./pages/import').then(m => m.ImportPage) },
