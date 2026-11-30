@@ -157,5 +157,42 @@ public class NotificationSettings
     public bool IncluirAReceber { get; set; } = true;
     public bool EnviarSemNovidades { get; set; }
 
+    /// <summary>Push dentro do app (PWA/Web Push). As chaves VAPID são geradas na primeira leitura.</summary>
+    public bool PushAtivo { get; set; }
+    public string VapidPublica { get; set; } = "";
+    public string VapidPrivada { get; set; } = "";
+
     public DateOnly? UltimoEnvio { get; set; }
+}
+
+public class AppUser
+{
+    public int Id { get; set; }
+    public string Usuario { get; set; } = "";
+    public string SenhaHash { get; set; } = "";
+    /// <summary>Identificador opaco do usuário nas passkeys (WebAuthn user handle). Nunca o nome.</summary>
+    public byte[] WebAuthnId { get; set; } = [];
+    public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
+}
+
+public class Passkey
+{
+    public int Id { get; set; }
+    public byte[] CredentialId { get; set; } = [];
+    public byte[] PublicKey { get; set; } = [];
+    public uint SignCount { get; set; }
+    public Guid AaGuid { get; set; }
+    public string Nome { get; set; } = "Celular";
+    public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
+    public DateTime? UltimoUso { get; set; }
+}
+
+public class PushSubscriptionEntity
+{
+    public int Id { get; set; }
+    public string Endpoint { get; set; } = "";
+    public string P256dh { get; set; } = "";
+    public string Auth { get; set; } = "";
+    public string Dispositivo { get; set; } = "";
+    public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 }

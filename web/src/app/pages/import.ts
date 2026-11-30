@@ -67,7 +67,7 @@ export class ImportPage implements OnInit {
   sandbox = false; bank = 'nubank'; type = 'cartao'; name = ''; file?: File;
 
   async ngOnInit() {
-    this.adapters.set(await firstValueFrom(this.http.get<{ key: string; nome: string }[]>('http://localhost:5090/adapters')));
+    this.adapters.set(await firstValueFrom(this.http.get<{ key: string; nome: string }[]>('/sync/adapters')));
     await this.status();
   }
   async status() { try { const s = await this.api.pluggyStatus(); this.configured.set(s.configured); this.items.set(s.items); } catch { this.err.set('Serviço de sync fora do ar (porta 5090).'); } }

@@ -1,0 +1,37 @@
+# Variáveis (envsubst): API_UPSTREAM, SYNC_UPSTREAM. As variáveis do nginx ($host etc.) não são tocadas.
+map $http_x_forwarded_proto $fwd_proto { default $scheme; https https; }
+
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  client_max_body_size 12m;
+
+  include /etc/nginx/security-headers.conf;
+
+  location /api/ {
+    include /etc/nginx/security-headers.conf;
+    proxy_pass http://${API_UPSTREAM};
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $fwd_proto;
+  }
+
+  # /sync/x -> serviço de sync em /x (o barra final do proxy_pass remove o prefixo)
+  location /sync/ {
+    include /etc/nginx/security-headers.conf;
+    proxy_pass http://${SYNC_UPSTREAM}/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $fwd_proto;
+    proxy_read_timeout 300s;   # sincronização com os bancos pode demorar
+  }
+
+  # O service worker e o manifesto nunca podem ficar presos em cache, ou o app não atualiza.
+  location = /ngsw-worker.js { include /etc/nginx/security-headers.conf; add_header Cache-Control "no-cache" always; try_files $uri =404; }
+  location = /ngsw.json { include /etc/nginx/security-headers.conf; add_header Cache-Control "no-cache" always; try_files $uri =404; }
+  location = /manifest.webmanifest { include /etc/nginx/security-headers.conf; add_header Cache-Control "no-cache" always; default_type application/manifest+json; try_files $uri =404; }
+  location = /index.html { include /etc/nginx/security-headers.conf; add_header Cache-Control "no-cache" always; }
+
+  location / { include /etc/nginx/security-headers.conf; try_files $uri /index.html; }
+}

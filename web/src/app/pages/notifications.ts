@@ -1,5 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SwPush } from '@angular/service-worker';
+import { firstValueFrom } from 'rxjs';
 import { Api, Digest, NotifSettings, SendReport } from '../api.service';
 
 @Component({
@@ -27,7 +29,18 @@ import { Api, Digest, NotifSettings, SendReport } from '../api.service';
         <b>{{ p.titulo }}</b>@for (l of p.linhas; track $index) { <div>{{ l }}</div> }</div> }
     </div>
 
-    <div class="card"><h3>Android — ntfy</h3>
+    <div class="card"><h3>Neste celular — notificação do app</h3>
+      <label><input type="checkbox" [(ngModel)]="s.pushAtivo"> Enviar notificação para os aparelhos com o app instalado</label>
+      @if (!push.isEnabled) {
+        <p class="warn">As notificações do app só funcionam na versão instalada e em HTTPS. No Chrome do Android: abra o endereço do app → menu ⋮ → <b>Instalar app</b>.</p>
+      } @else {
+        <p class="mut">{{ dispositivos() }} aparelho(s) inscrito(s). @if (inscrito()) { <b class="ok">Este aparelho está inscrito.</b> }</p>
+        @if (!inscrito()) { <button class="pri" (click)="ativarPush()" [disabled]="busy()">Ativar notificações neste aparelho</button> }
+        @else { <button (click)="desativarPush()" [disabled]="busy()">Desativar neste aparelho</button> }
+      }
+    </div>
+
+    <div class="card"><h3>Android — ntfy (opcional)</h3>
       <label><input type="checkbox" [(ngModel)]="s.ntfyAtivo"> Enviar pelo ntfy</label>
       <ol class="mut">
         <li>Instale o app <b>ntfy</b> (Play Store ou F-Droid).</li>
@@ -62,11 +75,39 @@ import { Api, Digest, NotifSettings, SendReport } from '../api.service';
   }`,
 })
 export class Notifications implements OnInit {
-  private api = inject(Api);
+  private api = inject(Api); push = inject(SwPush);
+  dispositivos = signal(0); inscrito = signal(false);
   s = signal<NotifSettings | null>(null); prev = signal<Digest | null>(null); report = signal<SendReport | null>(null);
   msg = signal(''); err = signal(''); busy = signal(false);
 
-  async ngOnInit() { this.s.set(await this.api.get<NotifSettings>('/notifications/settings')); }
+  async ngOnInit() {
+    this.s.set(await this.api.get<NotifSettings>('/notifications/settings'));
+    await this.pushState();
+  }
+  private async pushState() {
+    this.dispositivos.set((await this.api.pushStatus()).dispositivos);
+    if (this.push.isEnabled) this.inscrito.set(!!(await firstValueFrom(this.push.subscription)));
+  }
+  async ativarPush() {
+    this.err.set(''); this.msg.set(''); this.busy.set(true);
+    try {
+      const { publicKey } = await this.api.pushStatus();
+      const sub = await this.push.requestSubscription({ serverPublicKey: publicKey });
+      const j = sub.toJSON();
+      await this.api.post('/push/subscribe', { endpoint: j.endpoint, keys: { p256dh: j.keys?.['p256dh'], auth: j.keys?.['auth'] }, dispositivo: navigator.userAgent.slice(0, 80) });
+      this.s()!.pushAtivo = true; await this.save(false);
+      await this.pushState(); this.msg.set('Notificações ativadas neste aparelho.');
+    } catch (e: any) { this.err.set(e?.name === 'NotAllowedError' ? 'Permissão de notificação negada. Libere nas configurações do navegador.' : e?.error?.error ?? e?.message ?? 'Erro ao ativar.'); }
+    finally { this.busy.set(false); }
+  }
+  async desativarPush() {
+    this.busy.set(true);
+    try {
+      const sub = await firstValueFrom(this.push.subscription);
+      if (sub) await this.api.post('/push/unsubscribe', { endpoint: sub.endpoint });
+      await this.push.unsubscribe(); await this.pushState();
+    } catch (e: any) { this.err.set(e?.message ?? 'Erro.'); } finally { this.busy.set(false); }
+  }
   randomTopic() {
     const b = crypto.getRandomValues(new Uint8Array(12));
     this.s()!.ntfyTopico = 'economia-' + [...b].map(x => x.toString(16).padStart(2, '0')).join('');

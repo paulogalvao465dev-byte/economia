@@ -24,4 +24,31 @@ button { cursor:pointer; } button.pri { background:var(--pri); color:#fff; borde
 .chip .material-symbols-outlined { font-size:16px; }
 .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; } .bar i { display:block; height:100%; }
 .err { color:var(--bad); }
-@media (max-width:760px){ app-root{grid-template-columns:1fr} nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap} nav h1{width:100%} }
+main.bare { grid-column: 1 / -1; max-width:none; }
+app-root:has(main.bare) { grid-template-columns: 1fr; }
+nav .more { display:none; }
+.card { overflow-x:auto; }
+input[type=number], input[type=text], input[type=password], input:not([type]) { min-width:0; }
+
+/* Celular: barra inferior com os 4 itens principais + "Mais" que abre a lista completa */
+@media (max-width:760px) {
+  app-root { grid-template-columns: 1fr; }
+  main { padding:14px 14px 92px; }
+  nav { position:fixed; left:0; right:0; bottom:0; top:auto; height:auto; z-index:20; flex-direction:row; justify-content:space-around;
+        padding:6px 4px calc(6px + env(safe-area-inset-bottom)); border-right:0; border-top:1px solid var(--line); gap:0; }
+  nav h1 { display:none; }
+  nav a { flex-direction:column; gap:2px; padding:6px 4px; font-size:11px; flex:1; justify-content:center; position:relative; border-radius:10px; }
+  nav a:not(.main) { display:none; }
+  nav .more { display:flex; flex-direction:column; align-items:center; gap:2px; border:0; background:none; font-size:11px; flex:1; padding:6px 4px; }
+  nav .badge { position:absolute; top:0; right:18%; margin:0; font-size:10px; padding:0 5px; }
+  nav.open { flex-wrap:wrap; max-height:80vh; overflow-y:auto; align-content:flex-end; background:var(--card); box-shadow:0 -8px 24px rgba(0,0,0,.18); border-radius:16px 16px 0 0; }
+  nav.open a:not(.main) { display:flex; flex:0 0 33.33%; }
+  nav.open a.main { flex:0 0 25%; }
+  nav.open .more { flex:0 0 100%; flex-direction:row; justify-content:center; padding:10px; }
+  .grid { grid-template-columns:1fr 1fr; }
+  .kpi b { font-size:18px; }
+  h2 { font-size:20px; }
+  table { font-size:13px; }
+  th, td { padding:7px 4px; }
+  input, select, button { font-size:16px; } /* evita o zoom automático do iOS/Android ao focar */
+}

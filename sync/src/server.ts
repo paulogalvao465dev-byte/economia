@@ -7,9 +7,16 @@ import { runNotifications, tick } from "./notify/dispatcher.js";
 import { bankKeyFromConnector, listItems, removeItem, saveItem } from "./pluggy/items.js";
 
 const app = express();
-app.use((_, res, next) => { res.setHeader("Access-Control-Allow-Origin", process.env.WEB_ORIGIN ?? "http://localhost:4200");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type"); res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS"); next(); });
-app.options("*splat", (_, res) => { res.sendStatus(204); });
+// Todas as rotas (exceto /health) exigem a sessão do app: o cookie do navegador é validado na API.
+// O app e este serviço são servidos na mesma origem pelo proxy (/sync/...), então não há CORS.
+app.use(async (req, res, next) => {
+  if (req.path === "/health") { next(); return; }
+  try {
+    const r = await fetch(`${process.env.API_URL ?? "http://localhost:5080"}/api/auth/me`, { headers: { cookie: req.headers.cookie ?? "" } });
+    if (r.ok) { next(); return; }
+  } catch { /* API fora do ar: nega por segurança */ }
+  res.status(401).json({ error: "Não autenticado." });
+});
 app.use(express.json({ limit: "1mb" }));
 app.use(express.text({ type: (r) => !(r.headers["content-type"] ?? "").includes("json"), limit: "10mb" })); // arquivo enviado como texto puro
 

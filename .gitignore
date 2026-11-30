@@ -6,3 +6,4 @@ dist/
 .env
 *.user
 data/
+keys/

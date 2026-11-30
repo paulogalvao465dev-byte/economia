@@ -2,8 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-export const API = 'http://localhost:5080/api';
-export const SYNC = 'http://localhost:5090';
+// Mesma origem: em dev o proxy (proxy.conf.json) e em produção o nginx encaminham /api e /sync.
+export const API = '/api';
+export const SYNC = '/sync';
 
 export interface Classification { id?: number; nome: string; cor: string; icone: string; limiteMensal?: number | null; reservaMensal?: number | null; pagoPorOutro: boolean; payerId?: number | null; ativa: boolean; }
 export interface Payer { id?: number; nome: string; }
@@ -22,6 +23,7 @@ export interface Dashboard {
 export class Api {
   private http = inject(HttpClient);
   pendentes = signal(0);
+  pushStatus = () => firstValueFrom(this.http.get<{ publicKey: string; dispositivos: number }>(`${API}/push/status`));
 
   get = <T>(path: string, params?: Record<string, string | number>) => firstValueFrom(this.http.get<T>(`${API}${path}`, { params }));
   post = <T>(path: string, body: unknown = {}, params?: Record<string, string | number | boolean>) => firstValueFrom(this.http.post<T>(`${API}${path}`, body, { params }));
@@ -47,7 +49,7 @@ export interface HistoryMonth { mes: string; entradas: number; saidas: number; }
 export interface ReserveSummary { id: number; nome: string; cor: string; icone: string; resumo: { metaMensal: number | null; saldo: number; aportadoMes: number; retiradoMes: number; faltaNoMes: number; percentualMes: number | null; }; }
 export interface ReserveEntry { id: number; classificationId: number; data: string; valor: number; nota?: string | null; }
 
-export interface NotifSettings { ativo: boolean; horario: string; ntfyAtivo: boolean; ntfyServidor: string; ntfyTopico: string; whatsAppAtivo: boolean; whatsAppTelefone: string; whatsAppChave: string | null; incluirPendentes: boolean; incluirDizimo: boolean; incluirLimites: boolean; incluirParcelas: boolean; incluirAReceber: boolean; enviarSemNovidades: boolean; ultimoEnvio: string | null; }
+export interface NotifSettings { ativo: boolean; pushAtivo: boolean; horario: string; ntfyAtivo: boolean; ntfyServidor: string; ntfyTopico: string; whatsAppAtivo: boolean; whatsAppTelefone: string; whatsAppChave: string | null; incluirPendentes: boolean; incluirDizimo: boolean; incluirLimites: boolean; incluirParcelas: boolean; incluirAReceber: boolean; enviarSemNovidades: boolean; ultimoEnvio: string | null; }
 export interface Digest { titulo: string; linhas: string[]; vazio: boolean; }
 export interface SendReport { sent: string[]; failed: { channel: string; error: string }[]; skipped?: string; }
 

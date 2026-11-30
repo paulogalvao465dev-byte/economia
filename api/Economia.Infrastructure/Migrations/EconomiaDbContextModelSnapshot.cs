@@ -51,6 +51,37 @@ namespace Economia.Infrastructure.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("Economia.Domain.Entities.AppUser", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SenhaHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("WebAuthnId")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Usuario")
+                        .IsUnique();
+
+                    b.ToTable("Users");
+                });
+
             modelBuilder.Entity("Economia.Domain.Entities.Bank", b =>
                 {
                     b.Property<int>("Id")
@@ -230,8 +261,19 @@ namespace Economia.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("PushAtivo")
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly?>("UltimoEnvio")
                         .HasColumnType("date");
+
+                    b.Property<string>("VapidPrivada")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("VapidPublica")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<bool>("WhatsAppAtivo")
                         .HasColumnType("boolean");
@@ -263,10 +305,53 @@ namespace Economia.Infrastructure.Migrations
                             NtfyAtivo = false,
                             NtfyServidor = "https://ntfy.sh",
                             NtfyTopico = "",
+                            PushAtivo = false,
+                            VapidPrivada = "",
+                            VapidPublica = "",
                             WhatsAppAtivo = false,
                             WhatsAppChave = "",
                             WhatsAppTelefone = ""
                         });
+                });
+
+            modelBuilder.Entity("Economia.Domain.Entities.Passkey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("AaGuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("CredentialId")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<long>("SignCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("UltimoUso")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialId")
+                        .IsUnique();
+
+                    b.ToTable("Passkeys");
                 });
 
             modelBuilder.Entity("Economia.Domain.Entities.Payer", b =>
@@ -284,6 +369,41 @@ namespace Economia.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Payers");
+                });
+
+            modelBuilder.Entity("Economia.Domain.Entities.PushSubscriptionEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Dispositivo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.ToTable("PushSubscriptions");
                 });
 
             modelBuilder.Entity("Economia.Domain.Entities.RecurringExpense", b =>

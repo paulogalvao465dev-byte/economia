@@ -207,3 +207,47 @@ public class DigestTests
         Assert.EndsWith("hoje", d.Linhas[1]);
     }
 }
+
+public class PasswordTests
+{
+    [Fact]
+    public void Hash_verifies_and_salts_differ()
+    {
+        var a = PasswordService.Hash("uma-senha-forte-123", 1000);
+        var b = PasswordService.Hash("uma-senha-forte-123", 1000);
+        Assert.NotEqual(a, b);
+        Assert.True(PasswordService.Verify("uma-senha-forte-123", a));
+        Assert.False(PasswordService.Verify("outra-senha-aqui", a));
+    }
+
+    [Theory]
+    [InlineData("")] [InlineData("v1.x.y.z")] [InlineData("lixo")] [InlineData("v1.1000.@@@.@@@")]
+    public void Malformed_hash_never_verifies_nor_throws(string armazenado) =>
+        Assert.False(PasswordService.Verify("qualquer", armazenado));
+
+    [Fact]
+    public void Enforces_minimum_length()
+    {
+        Assert.NotNull(PasswordService.Validate("curta"));
+        Assert.Null(PasswordService.Validate("dez-letras!"));
+    }
+
+    [Fact]
+    public void SecureEquals_handles_null() { Assert.False(PasswordService.SecureEquals(null, "x")); Assert.True(PasswordService.SecureEquals("ab", "ab")); }
+}
+
+public class VapidTests
+{
+    private static byte[] Dec(string s) => Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/').PadRight((s.Length + 3) / 4 * 4, '='));
+
+    [Fact]
+    public void Generates_web_push_compatible_keys()
+    {
+        var (pub, priv) = VapidService.Generate();
+        Assert.Equal(65, Dec(pub).Length); Assert.Equal(0x04, Dec(pub)[0]);
+        Assert.Equal(32, Dec(priv).Length);
+        Assert.DoesNotContain('=', pub + priv); Assert.DoesNotContain('+', pub + priv);
+    }
+
+    [Fact] public void Keys_are_unique() => Assert.NotEqual(VapidService.Generate().Publica, VapidService.Generate().Publica);
+}

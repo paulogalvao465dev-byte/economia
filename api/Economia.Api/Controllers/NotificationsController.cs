@@ -11,7 +11,7 @@ public record NotificationSettingsDto(
     bool Ativo, string Horario, bool NtfyAtivo, string NtfyServidor, string NtfyTopico,
     bool WhatsAppAtivo, string WhatsAppTelefone, string? WhatsAppChave,
     bool IncluirPendentes, bool IncluirDizimo, bool IncluirLimites, bool IncluirParcelas, bool IncluirAReceber,
-    bool EnviarSemNovidades, DateOnly? UltimoEnvio);
+    bool EnviarSemNovidades, bool PushAtivo, DateOnly? UltimoEnvio);
 
 [ApiController, Route("api/notifications")]
 public partial class NotificationsController(EconomiaDbContext db, IConfiguration cfg) : ControllerBase
@@ -27,7 +27,7 @@ public partial class NotificationsController(EconomiaDbContext db, IConfiguratio
     private static NotificationSettingsDto ToDto(NotificationSettings s, bool revealKey) => new(
         s.Ativo, s.Horario, s.NtfyAtivo, s.NtfyServidor, s.NtfyTopico, s.WhatsAppAtivo, s.WhatsAppTelefone,
         revealKey ? s.WhatsAppChave : (s.WhatsAppChave.Length > 0 ? Masked : ""),
-        s.IncluirPendentes, s.IncluirDizimo, s.IncluirLimites, s.IncluirParcelas, s.IncluirAReceber, s.EnviarSemNovidades, s.UltimoEnvio);
+        s.IncluirPendentes, s.IncluirDizimo, s.IncluirLimites, s.IncluirParcelas, s.IncluirAReceber, s.EnviarSemNovidades, s.PushAtivo, s.UltimoEnvio);
 
     [HttpGet("settings")]
     public async Task<NotificationSettingsDto> Get() => ToDto(await db.NotificationSettings.AsNoTracking().FirstAsync(), revealKey: false);
@@ -49,7 +49,7 @@ public partial class NotificationsController(EconomiaDbContext db, IConfiguratio
         if (d.WhatsAppChave is not null && d.WhatsAppChave != Masked) s.WhatsAppChave = d.WhatsAppChave.Trim();
         if (d.WhatsAppAtivo && s.WhatsAppChave.Length == 0) return BadRequest(new { error = "Informe a chave do CallMeBot." });
         s.IncluirPendentes = d.IncluirPendentes; s.IncluirDizimo = d.IncluirDizimo; s.IncluirLimites = d.IncluirLimites;
-        s.IncluirParcelas = d.IncluirParcelas; s.IncluirAReceber = d.IncluirAReceber; s.EnviarSemNovidades = d.EnviarSemNovidades;
+        s.IncluirParcelas = d.IncluirParcelas; s.IncluirAReceber = d.IncluirAReceber; s.EnviarSemNovidades = d.EnviarSemNovidades; s.PushAtivo = d.PushAtivo;
         await db.SaveChangesAsync();
         return NoContent();
     }
@@ -103,15 +103,21 @@ public partial class NotificationsController(EconomiaDbContext db, IConfiguratio
     public async Task<Digest> Preview(string? today) => await BuildDigest(await db.NotificationSettings.AsNoTracking().FirstAsync(), Today(today));
 
     /// <summary>Usado pelo serviço de sync: configurações completas (com a chave) + resumo pronto.</summary>
-    [HttpGet("dispatch")]
+    [HttpGet("dispatch"), Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public async Task<IActionResult> Dispatch([FromHeader(Name = "X-Api-Key")] string? key, string? today)
     {
         if (!Authorized(key)) return Unauthorized();
-        var s = await db.NotificationSettings.AsNoTracking().FirstAsync();
-        return Ok(new { settings = ToDto(s, revealKey: true), digest = await BuildDigest(s, Today(today)) });
+        var s = await PushController.EnsureVapid(db);
+        var subs = await db.PushSubscriptions.AsNoTracking().Select(p => new { p.Id, p.Endpoint, p.P256dh, p.Auth }).ToListAsync();
+        return Ok(new
+        {
+            settings = ToDto(s, revealKey: true),
+            digest = await BuildDigest(s, Today(today)),
+            push = new { publica = s.VapidPublica, privada = s.VapidPrivada, assinaturas = subs },
+        });
     }
 
-    [HttpPost("sent")]
+    [HttpPost("sent"), Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public async Task<IActionResult> MarkSent([FromHeader(Name = "X-Api-Key")] string? key, string today)
     {
         if (!Authorized(key)) return Unauthorized();

@@ -9,7 +9,7 @@ namespace Economia.Api.Controllers;
 public record IngestItem(string ExternalId, DateOnly Data, string Descricao, decimal Valor, TransactionKind Tipo);
 public record IngestRequest(int? AccountId, string? BankAdapterKey, string? AccountExternalId, string? AccountName, AccountType? AccountType, List<IngestItem> Items);
 
-[ApiController, Route("api/ingest")]
+[ApiController, Route("api/ingest"), Microsoft.AspNetCore.Authorization.AllowAnonymous] // autenticação própria: X-Api-Key
 public class IngestController(EconomiaDbContext db, IConfiguration cfg) : ControllerBase
 {
     [HttpPost("transactions")]

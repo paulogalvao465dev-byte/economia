@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './auth';
 
-export const routes: Routes = [
+const base: Routes = [
+  { path: 'entrar', loadComponent: () => import('./pages/login').then(m => m.Login) },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'dashboard', loadComponent: () => import('./pages/dashboard').then(m => m.Dashboard) },
   { path: 'classificar', loadComponent: () => import('./pages/inbox').then(m => m.InboxPage) },
@@ -14,4 +16,9 @@ export const routes: Routes = [
   { path: 'reembolsos', loadComponent: () => import('./pages/reimbursements').then(m => m.Reimbursements) },
   { path: 'classificacoes', loadComponent: () => import('./pages/settings').then(m => m.Settings) },
   { path: 'importar', loadComponent: () => import('./pages/import').then(m => m.ImportPage) },
+  { path: 'conta', loadComponent: () => import('./pages/account').then(m => m.Account) },
+  { path: '**', redirectTo: 'dashboard' },
 ];
+
+// Tudo, exceto /entrar, exige sessão.
+export const routes: Routes = base.map(r => (r.path === 'entrar' || r.path === '' || r.path === '**' ? r : { ...r, canActivate: [authGuard] }));

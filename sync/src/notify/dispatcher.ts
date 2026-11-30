@@ -1,7 +1,5 @@
-import { ntfy, whatsapp } from "./channels.js";
-import type { Channel, Digest, NotifySettings } from "./types.js";
-
-const channels: Channel[] = [ntfy, whatsapp];
+import { ntfy, pushChannel, whatsapp } from "./channels.js";
+import type { Channel, Ctx } from "./types.js";
 
 const API = () => process.env.API_URL ?? "http://localhost:5080";
 const KEY = () => process.env.INGEST_API_KEY ?? "troque-esta-chave";
@@ -16,10 +14,16 @@ export function isDue(now: Date, horario: string, ultimoEnvio: string | null): b
   return ultimoEnvio !== localDate(now) && localTime(now) >= horario;
 }
 
+async function removeSub(id: number) {
+  await fetch(`${API()}/api/push/subscriptions/${id}`, { method: "DELETE", headers: { "X-Api-Key": KEY() } });
+}
+
+const channels: Channel[] = [ntfy, whatsapp, pushChannel({ removeSub })];
+
 async function getDispatch(today: string) {
   const r = await fetch(`${API()}/api/notifications/dispatch?today=${today}`, { headers: { "X-Api-Key": KEY() } });
   if (!r.ok) throw new Error(`API ${r.status}`);
-  return (await r.json()) as { settings: NotifySettings; digest: Digest };
+  return (await r.json()) as Ctx;
 }
 
 async function markSent(today: string) {
@@ -33,7 +37,8 @@ export interface SendReport { sent: string[]; failed: { channel: string; error: 
 export async function runNotifications(opts: { force?: boolean; now?: Date } = {}): Promise<SendReport> {
   const now = opts.now ?? new Date();
   const today = localDate(now);
-  const { settings: s, digest } = await getDispatch(today);
+  const ctx = await getDispatch(today);
+  const { settings: s, digest } = ctx;
 
   if (!opts.force) {
     if (!s.ativo) return { sent: [], failed: [], skipped: "desativado" };
@@ -41,13 +46,13 @@ export async function runNotifications(opts: { force?: boolean; now?: Date } = {
     if (digest.vazio && !s.enviarSemNovidades) { await markSent(today); return { sent: [], failed: [], skipped: "nada a avisar" }; }
   }
 
-  const active = channels.filter((c) => c.enabled(s));
+  const active = channels.filter((c) => c.enabled(ctx));
   if (active.length === 0) return { sent: [], failed: [], skipped: "nenhum canal configurado" };
 
-  const msg = opts.force ? { ...digest, titulo: `[Teste] ${digest.titulo}` } : digest;
+  const sendCtx: Ctx = opts.force ? { ...ctx, digest: { ...digest, titulo: `[Teste] ${digest.titulo}` } } : ctx;
   const report: SendReport = { sent: [], failed: [] };
   for (const c of active) {
-    try { await c.send(s, msg); report.sent.push(c.name); }
+    try { await c.send(sendCtx); report.sent.push(c.name); }
     catch (e) { report.failed.push({ channel: c.name, error: (e as Error).message }); }
   }
   // Só marca como enviado se ao menos um canal entregou; senão tenta de novo no próximo minuto.

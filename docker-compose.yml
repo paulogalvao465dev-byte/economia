@@ -1,27 +1,41 @@
+# Produção/uso em casa. Só o "web" é exposto (em 127.0.0.1); API, sync e banco ficam na rede interna.
+# Para acessar do celular com HTTPS use o Tailscale (veja o README): tailscale serve --bg 4200
 services:
   db:
     image: postgres:16
-    environment: { POSTGRES_USER: economia, POSTGRES_PASSWORD: economia, POSTGRES_DB: economia }
+    restart: unless-stopped
+    environment: { POSTGRES_USER: economia, POSTGRES_PASSWORD: "${DB_PASSWORD:-economia}", POSTGRES_DB: economia }
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U economia"], interval: 5s, retries: 10 }
+
   api:
     build: ./api
+    restart: unless-stopped
     depends_on: { db: { condition: service_healthy } }
     environment:
-      ConnectionStrings__Default: Host=db;Database=economia;Username=economia;Password=economia
-      Ingest__ApiKey: ${INGEST_API_KEY:-troque-esta-chave}
-      Cors__Origins__0: http://localhost:4200
-    ports: ["5080:5080"]
+      ConnectionStrings__Default: Host=db;Database=economia;Username=economia;Password=${DB_PASSWORD:-economia}
+      Ingest__ApiKey: ${INGEST_API_KEY:?Defina INGEST_API_KEY no arquivo .env (valor longo e aleatório)}
+      Auth__SetupCode: ${AUTH_SETUP_CODE:-}
+      Auth__RpId: ${APP_HOST:-localhost}
+      Auth__Origins__0: ${APP_ORIGIN:-http://localhost:4200}
+      DataProtection__KeysPath: /keys
+    volumes: [apikeys:/keys]
+
   sync:
     build: ./sync
+    restart: unless-stopped
     depends_on: [api]
     env_file: [{ path: ./sync/.env, required: false }]
     environment:
       API_URL: http://api:5080
-      INGEST_API_KEY: ${INGEST_API_KEY:-troque-esta-chave}
+      INGEST_API_KEY: ${INGEST_API_KEY:?Defina INGEST_API_KEY no arquivo .env}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:noreply@economia.local}
     volumes: [syncdata:/app/data]
-    ports: ["5090:5090"]
+
   web:
     build: ./web
-    ports: ["4200:80"]
-volumes: { pgdata: {}, syncdata: {} }
+    restart: unless-stopped
+    depends_on: [api, sync]
+    ports: ["127.0.0.1:4200:80"]
+
+volumes: { pgdata: {}, syncdata: {}, apikeys: {} }
